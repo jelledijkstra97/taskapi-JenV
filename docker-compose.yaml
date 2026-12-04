@@ -1,0 +1,15 @@
+services:
+  api:
+    image: python:3.15-slim
+    working_dir: /app
+    command: ./entrypoint.sh
+    env_file:
+      - .env
+    volumes:
+      - ./src:/app/src
+      - ./data:/app/data
+      - ./entrypoint.sh:/app/entrypoint.sh
+      - ./wsgi.py:/app/wsgi.py
+      - ./requirements.txt:/app/requirements.txt
+    ports:
+      - 127.0.0.1:8000:8000
