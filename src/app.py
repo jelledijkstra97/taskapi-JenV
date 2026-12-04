@@ -1,6 +1,7 @@
 from flask import Flask, Blueprint
 from src.api.health import health_bp
 from src.api.tasks import create_tasks_blueprint
+from src.api.response import error_response
 from src.settings import Settings
 from src.db import create_db_engine, Base, create_session_factory
 
@@ -28,5 +29,10 @@ def create_app():
 
     # Register all /api/v1 routes
     app.register_blueprint(v1)
+
+    @app.errorhandler(Exception)
+    def handle_exception(e):
+        # Catch all exceptions, should happen but you never know
+        return error_response(exc=e)
 
     return app
