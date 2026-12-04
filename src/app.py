@@ -20,6 +20,10 @@ def create_app():
     Base.metadata.create_all(db_engine) # This creates all tables in the database, Alembic is a bit overpowered for this app
     session_factory = create_session_factory(db_engine)
 
+    # Allow missing trailing slashes
+    # Needs to be registered before the routes are registered
+    app.url_map.strict_slashes = False
+
     # V1 of the API, prefix all routes with /api/v1
     v1 = Blueprint('v1', __name__, url_prefix='/api/v1')
 

@@ -1,19 +1,24 @@
 from flask import Blueprint, jsonify, request
 from src.models.task import Task
 from src.api.response import success_response, error_response, validation_error_response
-from pydantic import BaseModel, ValidationError
-from pydantic.experimental.missing_sentinel import MISSING
+from pydantic import BaseModel, ValidationError, MISSING
 from datetime import datetime
 
 class CreateTaskRequest(BaseModel):
+    """Input model for creating a task"""
+
     name: str
     deadline: datetime | None = None
 
 class UpdateTaskRequest(BaseModel):
+    """Input model for updating a task"""
+
     name: str | MISSING = MISSING
     deadline: datetime | None | MISSING = MISSING
 
 def create_tasks_blueprint(session_factory):
+    """Route group for all task endpoints"""
+
     bp = Blueprint('tasks', __name__, url_prefix='/tasks')
 
     @bp.post('/')
