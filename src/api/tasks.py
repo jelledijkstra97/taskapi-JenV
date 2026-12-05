@@ -1,8 +1,10 @@
-from flask import Blueprint, jsonify, request
-from src.models.task import Task
+from flask import Blueprint, request
 from src.api.response import success_response, error_response, validation_error_response
-from pydantic import BaseModel, ValidationError, MISSING
+from pydantic import BaseModel, ValidationError, MISSING, field_validator
 from datetime import datetime
+from src.repositories.tasks import TaskRepository, TaskFilterAndSorting, TaskNotFoundException, TaskSortOnFieldNotAllowedException
+from src.repositories.pagination import Pagination
+from typing import Dict, Literal
 
 class CreateTaskRequest(BaseModel):
     """Input model for creating a task"""
@@ -16,13 +18,49 @@ class UpdateTaskRequest(BaseModel):
     name: str | MISSING = MISSING
     deadline: datetime | None | MISSING = MISSING
 
-def create_tasks_blueprint(session_factory):
+class GetTasksRequest(BaseModel):
+    """Input model for getting all tasks"""
+
+    search_string: str | None = None
+    page_size: int = None
+    # Human readable page numbering
+    page: int | None = None
+    # dict with columns as key and direction as value, defaulted to ascending
+    # In the query this is a comma separated string, field1:desc,field2,field3
+    sort_by: Dict[str, Literal['asc', 'desc']] | None = None
+
+    @field_validator('sort_by', mode='before')
+    @classmethod
+    def parse_sort_by(cls, value) -> dict | None:
+        """Parses the string from the query to a dict"""
+
+        if isinstance(value, str):
+            sort_set = {}
+
+            fields = value.split(',')
+            for field in fields:
+                elements = field.split(':')
+                sort_set[elements[0]] = elements[1] if len(elements) == 2 and elements[1] == 'desc' else 'asc'
+
+            return sort_set
+        elif value is None:
+            return None
+
+        raise Exception('Invalid sort_by')
+
+def create_tasks_blueprint(task_repo: TaskRepository):
     """Route group for all task endpoints"""
 
     bp = Blueprint('tasks', __name__, url_prefix='/tasks')
 
+    @bp.errorhandler(TaskNotFoundException)
+    def handle_task_not_found(e):
+        return error_response(404, e.message)
+
     @bp.post('/')
     def create():
+        """Endpoint for creating a task"""
+
         # Validate the request
         # If any of the required fields are missing or fields have wrong types, return 400
         try:
@@ -30,65 +68,59 @@ def create_tasks_blueprint(session_factory):
         except ValidationError as e:
             return validation_error_response(e)
 
-        with session_factory() as session:
-            task = Task(**data.model_dump())
-            session.add(task)
-            session.commit()
-
-        return success_response(task)
+        return success_response(task_repo.create(data.model_dump()))
 
     @bp.get('/')
-    def list():
-        with session_factory() as session:
-            tasks = session.query(Task).all()
+    def paginate():
+        """Endpoint for getting all tasks, paginated and optionally filtered and sorted"""
 
-        return success_response(tasks)
+        # Validate the request
+        # If any of the required fields are missing or fields have wrong types, return 400
+        try:
+            data: CreateTaskRequest = GetTasksRequest.model_validate(request.args)
+        except ValidationError as e:
+            return validation_error_response(e)
+
+        pagination = Pagination(page=data.page, page_size=data.page_size)
+        filter_and_sort = TaskFilterAndSorting(search_string=data.search_string, sort_by=data.sort_by)
+
+        try:
+            paginated_data = task_repo.paginate(pagination, filter_and_sort)
+        except TaskSortOnFieldNotAllowedException as e:
+            return error_response(400, e.message, exc=e)
+
+        return success_response(paginated_data)
+
+    @bp.get('/all')
+    def list():
+        """Endpoint for listing all tasks, optionally filtered and sorted"""
+
+        return success_response(task_repo.list())
 
     @bp.get('/<task_id>')
     def get(task_id: int):
-        with session_factory() as session:
-            task = session.query(Task).filter(Task.id == task_id).first()
-            if task is None:
-                return error_response(404, 'Task not found')
+        """Endpoint for getting a task by id"""
 
-        return success_response(task)
+        return success_response(task_repo.get(task_id))
 
     @bp.delete('/<task_id>')
     def delete(task_id: int):
-        with session_factory() as session:
-            # Check if the task exists
-            task = session.query(Task).filter(Task.id == task_id).first()
-            if task is None:
-                return error_response(404, 'Task not found')
+        """Endpoint for deleting a task by id"""
 
-            # Delete the task
-            session.delete(task)
-            session.commit()
+        task_repo.delete(task_id)
 
         return success_response(None, 204)
 
     @bp.put('/<task_id>')
     def update(task_id: int):
+        """Endpoint for updating a task by id"""
+
         # Validate the request, if any of the fields have wrong types, return 400
         try:
             data: UpdateTaskRequest = UpdateTaskRequest.model_validate(request.get_json())
         except ValidationError as e:
             return validation_error_response(e)
 
-        with session_factory() as session:
-            # Check if the task exists
-            task = session.query(Task).filter(Task.id == task_id).first()
-            if task is None:
-                return error_response(404, 'Task not found')
-
-            # Overwrite fields
-            for key, value in data.model_dump().items():
-                setattr(task, key, value)
-
-            # Save
-            session.add(task)
-            session.commit()
-
-        return success_response(task)
+        return success_response(task_repo.update(task_id, data.model_dump()))
 
     return bp

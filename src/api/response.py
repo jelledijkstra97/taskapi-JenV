@@ -3,19 +3,30 @@ from flask import jsonify
 from logging import getLogger
 from pydantic import ValidationError
 from src.db import DeclarativeBase
+from src.repositories.pagination import PaginatedData
 
 logger = getLogger(__name__)
 
-def success_response(data: Any, code: int = 200) -> Any:
+def success_response(data: Any | None = None, code: int = 200) -> Any:
     resp = {"status": "ok"}
 
-    if data is not None:
-        if isinstance(data, DeclarativeBase):
-            data = data.to_dict()
-        elif isinstance(data, list) and len(data) > 0 and isinstance(data[0], DeclarativeBase):
-            data = [item.to_dict() for item in data]
+    def _serialize(obj: Any) -> Any:
+        if obj is not None:
+            if isinstance(obj, DeclarativeBase):
+                return obj.to_dict()
+            elif isinstance(obj, list) and len(obj) > 0 and isinstance(obj[0], DeclarativeBase):
+                return [_serialize(item) for item in obj]
+            elif isinstance(obj, PaginatedData):
+                return {
+                    "page": obj.page,
+                    "page_size": obj.page_size,
+                    "total_records": obj.total_records,
+                    "items": _serialize(obj.items)
+                }
 
-        resp["data"] = data
+        return obj
+
+    resp["data"] = _serialize(data)
 
     return jsonify(resp), code
 

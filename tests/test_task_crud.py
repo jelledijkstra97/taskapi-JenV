@@ -2,7 +2,7 @@ def test_get_tasks(client, create_task):
     create_task("Task 1")
     create_task("Task 2")
 
-    resp = client.get("/api/v1/tasks")
+    resp = client.get("/api/v1/tasks/all")
     assert resp.status_code == 200
     assert len(resp.get_json()["data"]) == 2
 
@@ -60,7 +60,7 @@ def test_delete_task(client, create_task):
     resp = client.delete(f'/api/v1/tasks/{id}')
     assert resp.status_code == 204
 
-    resp = client.get('/api/v1/tasks')
+    resp = client.get('/api/v1/tasks/all')
     assert resp.status_code == 200
     assert len(resp.get_json()["data"]) == 1
 
