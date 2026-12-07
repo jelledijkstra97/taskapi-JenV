@@ -13,6 +13,11 @@ class Settings(BaseSettings):
     # Path where files are stored when a local file storage driver is used
     local_file_storage_path: Path = Path('/app/data/fs')
 
+    # Basic auth
+    basic_auth_enabled: bool = False
+    basic_auth_username: str = None
+    basic_auth_password: str = None
+
     # Azure blob settings
     azure_blob_endpoint: str | None = None
     azure_blob_account_name: str | None = None

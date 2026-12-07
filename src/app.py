@@ -1,5 +1,5 @@
 from flask import Flask, Blueprint
-from src.api import health_bp, create_tasks_blueprint, create_task_attachments_blueprint, error_response
+from src.api import health_bp, create_tasks_blueprint, create_task_attachments_blueprint, error_response, check_basic_auth
 from src.repositories import TaskRepository, TaskAttachmentRepository
 from src.settings import Settings
 from src.db import create_db_engine, Base, create_session_factory
@@ -39,6 +39,16 @@ def create_app(db_engine = None):
 
     # V1 of the API, prefix all routes with /api/v1
     v1 = Blueprint('v1', __name__, url_prefix='/api/v1')
+
+    if settings.basic_auth_enabled:
+        exempt_routes = ['/api/v1/health']
+
+        @v1.before_request
+        def basic_auth():
+            if check_basic_auth(settings.basic_auth_username, settings.basic_auth_password, exempt_routes):
+                return None
+            else:
+                return {}, 401
 
     # Register all route groups
     v1.register_blueprint(health_bp)

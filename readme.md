@@ -20,6 +20,10 @@ To run this app an installation of Docker with the Compose plugin is required.
 - If the environment from `.env.example` was copied into `.env`, remove the AZURE_BLOB_ENDPOINT variable so the app falls back to local storage and provide valid local paths for `DATABASE_LOCATION` and ``
 - Run `flask --app wsgi run --debug --host 127.0.0.1 --port 8000"`
 
+## Authentication
+
+This app does not feature user management and per-user authorization. To add minimal security, you can enable Basic Auth by setting `BASIC_AUTH_ENABLED` to true and provide a username and password in `.env`. This restricts access to all routes except `/api/v1/health`.
+
 ## Available endpoints
 
 ### Status
