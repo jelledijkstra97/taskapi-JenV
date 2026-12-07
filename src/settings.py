@@ -15,8 +15,8 @@ class Settings(BaseSettings):
 
     # Basic auth
     basic_auth_enabled: bool = False
-    basic_auth_username: str = None
-    basic_auth_password: str = None
+    basic_auth_username: str | None = None
+    basic_auth_password: str | None = None
 
     # Azure blob settings
     azure_blob_endpoint: str | None = None

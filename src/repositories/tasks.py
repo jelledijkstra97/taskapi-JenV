@@ -50,6 +50,8 @@ class TaskFilterAndSorting:
         return True
 
 class TaskRepository:
+    """Task repository.
+    This class handles all communication with the database for creating, updating, listing and deleting tasks"""
 
     def __init__(self, session_factory):
         self.session_factory = session_factory

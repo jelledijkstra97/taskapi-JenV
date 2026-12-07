@@ -17,7 +17,7 @@ def session_maker(db_engine):
     yield session_factory
 
 @pytest.fixture
-def app(monkeypatch, db_engine, local_file_storage_location):
+def app(request, monkeypatch, db_engine, local_file_storage_location):
     """Initialize a test app with all required environment variables."""
 
     env = {
@@ -25,6 +25,10 @@ def app(monkeypatch, db_engine, local_file_storage_location):
         "DATABASE_LOCATION": IN_MEMORY_SQLITE_PATH,
         "LOCAL_FILE_STORAGE_PATH": local_file_storage_location,
     }
+
+    marker = request.node.get_closest_marker("env")
+    if marker:
+        env.update(marker.kwargs)
 
     for key, value in env.items():
         monkeypatch.setenv(key, value)
