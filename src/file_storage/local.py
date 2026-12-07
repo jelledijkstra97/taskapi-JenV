@@ -2,7 +2,7 @@ from src.file_storage.base import FileStorageBase
 from pathlib import Path
 import os
 
-class LocalFileStorageBase(FileStorageBase):
+class LocalFileStorage(FileStorageBase):
     """Local File Storage implementation of the abstract FileStorageBase class"""
 
     base_path: Path

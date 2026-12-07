@@ -2,3 +2,4 @@ Flask
 SQLAlchemy
 pydantic-settings
 pytest
+azure-storage-blob

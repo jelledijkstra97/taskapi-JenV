@@ -7,7 +7,9 @@ from src.repositories.tasks import TaskRepository
 from src.repositories.task_attachments import TaskAttachmentRepository
 from src.settings import Settings
 from src.db import create_db_engine, Base, create_session_factory
-from src.file_storage.local import LocalFileStorageBase
+from src.file_storage.local import LocalFileStorage
+from src.file_storage.azure_blob import AzureBlobFileStorage
+from src.file_storage.base import FileStorageBase
 
 # Import models so the database is aware of them
 import src.models
@@ -24,8 +26,13 @@ def create_app(db_engine = None):
     Base.metadata.create_all(db_engine) # This creates all tables in the database, Alembic is a bit overpowered for this app
     session_factory = create_session_factory(db_engine)
 
-    # Create FileStorageBase
-    fs = LocalFileStorageBase(settings.local_file_storage_path)
+    # Create FileStorage
+    fs: FileStorageBase
+    blob_connection_string = settings.azure_connection_string()
+    if blob_connection_string is not None:
+        fs = AzureBlobFileStorage(blob_connection_string, settings.azure_blob_container)
+    else:
+        fs = LocalFileStorage(settings.local_file_storage_path)
 
     # Setup repositories
     task_repo = TaskRepository(session_factory)
