@@ -6,6 +6,46 @@ def test_get_tasks(client, create_task):
     assert resp.status_code == 200
     assert len(resp.get_json()["data"]) == 2
 
+def test_get_tasks_filtered(client, create_task):
+    create_task("Task 1")
+    create_task("Task xyz")
+    create_task("Task def")
+
+    resp = client.get("/api/v1/tasks?search_string=xyz")
+    assert resp.status_code == 200
+    assert len(resp.get_json()["data"]["items"]) == 1
+
+def test_get_tasks_sorted(client, create_task):
+    create_task("Task def")
+    create_task("Task xyz")
+    create_task("Task abc")
+
+    resp = client.get("/api/v1/tasks?sort_by=name")
+    assert resp.status_code == 200
+    items = resp.get_json()["data"]["items"]
+    assert len(items) == 3
+    assert items[0]["name"] == "Task abc"
+
+    resp = client.get("/api/v1/tasks?sort_by=name:desc")
+    assert resp.status_code == 200
+    items = resp.get_json()["data"]["items"]
+    assert len(items) == 3
+    assert items[0]["name"] == "Task xyz"
+
+def get_tasks_paginated(client, create_task):
+    for i in range(12):
+        create_task(f"Task {i}")
+
+    resp = client.get("/api/v1/tasks")
+    assert resp.status_code == 200
+    assert resp.get_json()["data"]["total_records"] == 12
+    assert len(resp.get_json()["data"]["items"]) == 10
+
+    resp = client.get("/api/v1/tasks?page=2")
+    assert resp.status_code == 200
+    assert resp.get_json()["data"]["total_records"] == 12
+    assert len(resp.get_json()["data"]["items"]) == 2
+
 def test_create_task_fails_on_invalid_data(client):
     data = {"random_key": "test"}
 

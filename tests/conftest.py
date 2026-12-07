@@ -3,10 +3,11 @@ from src.app import create_app
 from src.db import create_db_engine, create_session_factory
 from src.repositories.tasks import TaskRepository
 
+IN_MEMORY_SQLITE_PATH = ":memory:"
 
 @pytest.fixture
 def db_engine():
-    engine = create_db_engine(":memory:")
+    engine = create_db_engine(IN_MEMORY_SQLITE_PATH)
     yield engine
 
 @pytest.fixture
@@ -20,7 +21,7 @@ def app(monkeypatch, db_engine):
 
     env = {
         "APP_ENV": "testing",
-        "DATABASE_LOCATION": ":memory:",
+        "DATABASE_LOCATION": IN_MEMORY_SQLITE_PATH,
     }
 
     for key, value in env.items():
