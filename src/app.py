@@ -1,15 +1,9 @@
 from flask import Flask, Blueprint
-from src.api.health import health_bp
-from src.api.tasks import create_tasks_blueprint
-from src.api.task_attachments import create_task_attachments_blueprint
-from src.api.response import error_response
-from src.repositories.tasks import TaskRepository
-from src.repositories.task_attachments import TaskAttachmentRepository
+from src.api import health_bp, create_tasks_blueprint, create_task_attachments_blueprint, error_response
+from src.repositories import TaskRepository, TaskAttachmentRepository
 from src.settings import Settings
 from src.db import create_db_engine, Base, create_session_factory
-from src.file_storage.local import LocalFileStorage
-from src.file_storage.azure_blob import AzureBlobFileStorage
-from src.file_storage.base import FileStorageBase
+from src.file_storage import LocalFileStorage, AzureBlobFileStorage, FileStorageBase
 
 # Import models so the database is aware of them
 import src.models
@@ -18,7 +12,7 @@ import src.models
 def create_app(db_engine = None):
     app = Flask(__name__)
 
-    # Load settings
+    # Load settings from the environment
     settings = Settings()
 
     # Setup database
@@ -30,6 +24,7 @@ def create_app(db_engine = None):
     fs: FileStorageBase
     blob_connection_string = settings.azure_connection_string()
     if blob_connection_string is not None:
+        # The container is created on init. If it fails the app crashes here intentionally.
         fs = AzureBlobFileStorage(blob_connection_string, settings.azure_blob_container)
     else:
         fs = LocalFileStorage(settings.local_file_storage_path)
@@ -55,7 +50,7 @@ def create_app(db_engine = None):
 
     @app.errorhandler(Exception)
     def handle_exception(e):
-        # Catch all exceptions, should happen but you never know
+        # Catch all exceptions, shouldn't happen, but you never know
         return error_response(exc=e)
 
     return app

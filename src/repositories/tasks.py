@@ -55,7 +55,11 @@ class TaskRepository:
         self.session_factory = session_factory
 
     def paginate(self, pagination: Pagination | None, sort_and_filter: TaskFilterAndSorting | None = None) -> PaginatedData[Task]:
-        """List all tasks, paginated"""
+        """
+        List all tasks, paginated
+
+        :raises TaskSortOnFieldNotAllowedException if sorting is applied to an unsupported field
+        """
 
         pagination = pagination or Pagination()
         with self.session_factory() as session:
@@ -66,7 +70,11 @@ class TaskRepository:
 
 
     def list(self, sort_and_filter: TaskFilterAndSorting | None = None) -> List[Task]:
-        """List all tasks"""
+        """
+        List all tasks
+
+        :raises TaskSortOnFieldNotAllowedException if sorting is applied to an unsupported field
+        """
 
         with self.session_factory() as session:
             tasks = list(session.scalars(self.__list_query(sort_and_filter)).all())
@@ -74,7 +82,11 @@ class TaskRepository:
         return tasks
 
     def get(self, task_id: int) -> Task:
-        """Get a task by its id"""
+        """
+        Get a task by its id
+
+        :raises TaskNotFoundException if task not found
+        """
 
         with self.session_factory() as session:
             task = session.query(Task).filter(Task.id == task_id).first()
@@ -85,7 +97,11 @@ class TaskRepository:
         return task
 
     def delete(self, task_id: int) -> None:
-        """Delete a task"""
+        """
+        Delete a task
+
+        :raises TaskNotFoundException if task not found
+        """
 
         task = self.get(task_id)
 
@@ -105,7 +121,11 @@ class TaskRepository:
         return task
 
     def update(self, task_id: int, update_fields: dict) -> Task:
-        """Update a task"""
+        """
+        Update a task
+
+        :raises TaskNotFoundException if task not found
+        """
 
         task = self.get(task_id)
 
@@ -120,7 +140,11 @@ class TaskRepository:
         return task
 
     def __list_query(self, sort_and_filter: TaskFilterAndSorting | None = None):
-        """Build the list query with filtering and sorting"""
+        """
+        Build the list query with filtering and sorting
+
+        :raises TaskSortOnFieldNotAllowedException if sorting is applied to an unsupported field
+        """
 
         sort_and_filter = sort_and_filter or TaskFilterAndSorting()
         stmt = select(Task)

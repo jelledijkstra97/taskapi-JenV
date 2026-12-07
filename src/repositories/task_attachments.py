@@ -30,7 +30,11 @@ class TaskAttachmentRepository:
         return id
 
     def get(self, task_id: int, attachment_id) -> TaskAttachment:
-        """Gets attachment"""
+        """
+        Gets attachment
+
+        :raises TaskAttachmentNotFoundException if attachment does not exist or is not connected to the task
+        """
 
         with self.session_factory() as session:
             attachment = session.query(TaskAttachment)\
@@ -44,7 +48,11 @@ class TaskAttachmentRepository:
             return attachment
 
     def download(self, task_id: int, attachment_id: str) -> bytes:
-        """Downloads attachment. First checks if the attachment exists and belongs to the task"""
+        """
+        Downloads attachment. First checks if the attachment exists and belongs to the task
+
+        :raises TaskAttachmentNotFoundException if attachment does not exist or is not connected to the task
+        """
 
         # Check existence
         self.get(task_id, attachment_id)
@@ -52,7 +60,11 @@ class TaskAttachmentRepository:
         return self.file_storage.load(attachment_id)
 
     def delete(self, task_id: int, attachment_id: str) -> None:
-        """Deletes attachment"""
+        """
+        Deletes attachment
+
+        :raises TaskAttachmentNotFoundException if attachment does not exist or is not connected to the task
+        """
 
         attachment = self.get(task_id, attachment_id)
 
