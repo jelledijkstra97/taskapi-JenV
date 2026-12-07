@@ -1,4 +1,4 @@
-from typing import List, Self
+from typing import List, Self, Callable
 from sqlalchemy import select, func
 
 class Pagination:
@@ -32,3 +32,10 @@ class PaginatedData[T]:
         ))
 
         return self
+
+    def map_items[O](self, mapper: Callable[[T], O]) -> "PaginatedData[O]":
+        mapped = PaginatedData(page=self.page, page_size=self.page_size)
+        mapped.total_records = self.total_records
+        mapped.items = [mapper(item) for item in self.items]
+
+        return mapped

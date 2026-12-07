@@ -1,10 +1,11 @@
 from flask import Blueprint, request
 from src.api.response import success_response, error_response, validation_error_response
-from pydantic import BaseModel, ValidationError, MISSING, field_validator
+from src.api.task_attachments import TaskAttachmentResponseModel
+from pydantic import BaseModel, ValidationError, MISSING, field_validator, ConfigDict
 from datetime import datetime
 from src.repositories.tasks import TaskRepository, TaskFilterAndSorting, TaskNotFoundException, TaskSortOnFieldNotAllowedException
 from src.repositories.pagination import Pagination
-from typing import Dict, Literal
+from typing import Dict, Literal, List
 
 class CreateTaskRequest(BaseModel):
     """Input model for creating a task"""
@@ -48,6 +49,15 @@ class GetTasksRequest(BaseModel):
 
         raise Exception('Invalid sort_by')
 
+class TaskResponseModel(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    name: str
+    deadline: datetime | None
+
+    attachments: List[TaskAttachmentResponseModel] = []
+
 def create_tasks_blueprint(task_repo: TaskRepository):
     """Route group for all task endpoints"""
 
@@ -68,7 +78,10 @@ def create_tasks_blueprint(task_repo: TaskRepository):
         except ValidationError as e:
             return validation_error_response(e)
 
-        return success_response(task_repo.create(data.model_dump()))
+        created_task = task_repo.create(data.model_dump())
+        response_model = TaskResponseModel.model_validate(created_task)
+
+        return success_response(response_model)
 
     @bp.get('/')
     def paginate():
@@ -89,21 +102,32 @@ def create_tasks_blueprint(task_repo: TaskRepository):
         except TaskSortOnFieldNotAllowedException as e:
             return error_response(400, e.message, exc=e)
 
-        return success_response(paginated_data)
+        response_model = paginated_data.map_items(TaskResponseModel.model_validate)
+
+        return success_response(response_model)
 
     @bp.get('/all')
     def list():
         """Endpoint for listing all tasks, optionally filtered and sorted"""
 
-        return success_response(task_repo.list())
+        task_list = task_repo.list()
+        response_model = [
+            TaskResponseModel.model_validate(task)
+                for task in task_list
+        ]
 
-    @bp.get('/<task_id>')
+        return success_response(response_model)
+
+    @bp.get('/<int:task_id>')
     def get(task_id: int):
         """Endpoint for getting a task by id"""
 
-        return success_response(task_repo.get(task_id))
+        task = task_repo.get(task_id)
+        response_model = TaskResponseModel.model_validate(task)
 
-    @bp.delete('/<task_id>')
+        return success_response(response_model)
+
+    @bp.delete('/<int:task_id>')
     def delete(task_id: int):
         """Endpoint for deleting a task by id"""
 
@@ -111,7 +135,7 @@ def create_tasks_blueprint(task_repo: TaskRepository):
 
         return success_response(None, 204)
 
-    @bp.put('/<task_id>')
+    @bp.put('/<int:task_id>')
     def update(task_id: int):
         """Endpoint for updating a task by id"""
 
@@ -121,6 +145,9 @@ def create_tasks_blueprint(task_repo: TaskRepository):
         except ValidationError as e:
             return validation_error_response(e)
 
-        return success_response(task_repo.update(task_id, data.model_dump()))
+        updated_task = task_repo.update(task_id, data.model_dump())
+        response_model = TaskResponseModel.model_validate(updated_task)
+
+        return success_response(response_model)
 
     return bp

@@ -46,6 +46,13 @@ def get_tasks_paginated(client, create_task):
     assert resp.get_json()["data"]["total_records"] == 12
     assert len(resp.get_json()["data"]["items"]) == 2
 
+def test_create_task(client):
+    data = {"name": "CREATED TASK"}
+
+    resp = client.post("/api/v1/tasks", json=data)
+    assert resp.status_code == 200
+    assert resp.get_json()["data"]["name"] == data["name"]
+
 def test_create_task_fails_on_invalid_data(client):
     data = {"random_key": "test"}
 
@@ -54,20 +61,20 @@ def test_create_task_fails_on_invalid_data(client):
 
 def test_get_task(client, create_task):
     name = "CREATED TASK"
-    id = create_task(name)["id"]
+    id = create_task(name).id
 
     resp = client.get(f'/api/v1/tasks/{id}')
     assert resp.status_code == 200
     assert resp.get_json()["data"]["name"] == name
 
 def test_get_task_fails_on_unknown_id(client, create_task):
-    id = create_task("Task 1")["id"]
+    id = create_task("Task 1").id
 
     resp = client.get(f'/api/v1/tasks/{id+1}')
     assert resp.status_code == 404
 
 def test_update_task(client, create_task):
-    id = create_task("Task 1")["id"]
+    id = create_task("Task 1").id
 
     name = "UPDATED TASK"
     data = {"name": name}
@@ -80,7 +87,7 @@ def test_update_task(client, create_task):
     assert resp.get_json()["data"]["name"] == name
 
 def test_update_task_fails_on_invalid_data(client, create_task):
-    id = create_task("Task 1")["id"]
+    id = create_task("Task 1").id
 
     data = {"name": None}
 
@@ -88,13 +95,13 @@ def test_update_task_fails_on_invalid_data(client, create_task):
     assert resp.status_code == 400
 
 def test_update_task_fails_on_unknown_id(client, create_task):
-    id = create_task("Task 1")["id"]
+    id = create_task("Task 1").id
 
     resp = client.put(f'/api/v1/tasks/{id+1}', json={})
     assert resp.status_code == 404
 
 def test_delete_task(client, create_task):
-    id = create_task("Task 1")["id"]
+    id = create_task("Task 1").id
     create_task("Task 2")
 
     resp = client.delete(f'/api/v1/tasks/{id}')

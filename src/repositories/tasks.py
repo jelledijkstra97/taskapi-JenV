@@ -31,7 +31,7 @@ class TaskFilterAndSorting:
         if self.sort_by is None:
             self.sort_by = {}
 
-        # Add a sort in id for consistent results
+        # Add a sort on id for consistent results
         if 'id' not in self.sort_by:
             self.sort_by['id'] = 'asc'
 
@@ -100,6 +100,7 @@ class TaskRepository:
             task = Task(**data)
             session.add(task)
             session.commit()
+            session.refresh(task)
 
         return task
 
@@ -114,6 +115,7 @@ class TaskRepository:
         with self.session_factory() as session:
             session.add(task)
             session.commit()
+            session.refresh(task)
 
         return task
 

@@ -1,7 +1,8 @@
-import pytest
+import pytest, tempfile, shutil
 from src.app import create_app
 from src.db import create_db_engine, create_session_factory
 from src.repositories.tasks import TaskRepository
+from src.models.task import Task
 
 IN_MEMORY_SQLITE_PATH = ":memory:"
 
@@ -16,12 +17,13 @@ def session_maker(db_engine):
     yield session_factory
 
 @pytest.fixture
-def app(monkeypatch, db_engine):
+def app(monkeypatch, db_engine, local_file_storage_location):
     """Initialize a test app with all required environment variables."""
 
     env = {
         "APP_ENV": "testing",
         "DATABASE_LOCATION": IN_MEMORY_SQLITE_PATH,
+        "LOCAL_FILE_STORAGE_PATH": local_file_storage_location,
     }
 
     for key, value in env.items():
@@ -45,8 +47,17 @@ def client(app):
 def create_task(task_repository):
     """Helper that creates a task through the TaskRepository and returns its data."""
 
-    def _create(name="Test task", deadline=None):
-        task = task_repository.create({'name': name, 'deadline':deadline})
-        return task.to_dict()
+    def _create(name="Test task", deadline=None) -> Task:
+        return task_repository.create({'name': name, 'deadline':deadline})
 
     return _create
+
+@pytest.fixture
+def local_file_storage_location():
+    """Temporary directory cleaned after testing"""
+
+    dir = tempfile.mkdtemp()
+
+    yield dir
+
+    shutil.rmtree(dir)

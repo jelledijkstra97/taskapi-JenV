@@ -1,10 +1,13 @@
 from flask import Flask, Blueprint
 from src.api.health import health_bp
 from src.api.tasks import create_tasks_blueprint
+from src.api.task_attachments import create_task_attachments_blueprint
 from src.api.response import error_response
 from src.repositories.tasks import TaskRepository
+from src.repositories.task_attachments import TaskAttachmentRepository
 from src.settings import Settings
 from src.db import create_db_engine, Base, create_session_factory
+from src.file_storage.local import LocalFileStorageBase
 
 # Import models so the database is aware of them
 import src.models
@@ -21,8 +24,12 @@ def create_app(db_engine = None):
     Base.metadata.create_all(db_engine) # This creates all tables in the database, Alembic is a bit overpowered for this app
     session_factory = create_session_factory(db_engine)
 
+    # Create FileStorageBase
+    fs = LocalFileStorageBase(settings.local_file_storage_path)
+
     # Setup repositories
     task_repo = TaskRepository(session_factory)
+    task_attachments_repo = TaskAttachmentRepository(session_factory, fs)
 
     # Allow missing trailing slashes
     # Needs to be registered before the routes are registered
@@ -34,6 +41,7 @@ def create_app(db_engine = None):
     # Register all route groups
     v1.register_blueprint(health_bp)
     v1.register_blueprint(create_tasks_blueprint(task_repo))
+    v1.register_blueprint(create_task_attachments_blueprint(task_repo, task_attachments_repo))
 
     # Register all /api/v1 routes
     app.register_blueprint(v1)
